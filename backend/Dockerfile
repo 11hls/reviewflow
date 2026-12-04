@@ -1,4 +1,4 @@
-# DevFlow AI 后端镜像
+# ReviewFlow 后端镜像
 # 用法：docker compose up -d --build  （项目根目录）
 FROM python:3.13-slim-bookworm
 

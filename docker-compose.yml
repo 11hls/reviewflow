@@ -1,26 +1,26 @@
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: devflow-ai-postgres
+    container_name: reviewflow-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-devflow}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devflow}
-      POSTGRES_DB: ${POSTGRES_DB:-devflow}
+      POSTGRES_USER: ${POSTGRES_USER:-reviewflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-reviewflow}
+      POSTGRES_DB: ${POSTGRES_DB:-reviewflow}
     ports:
       - "5432:5432"
     volumes:
-      - devflow_postgres_data:/var/lib/postgresql/data
+      - reviewflow_postgres_data:/var/lib/postgresql/data
       - ./scripts/init_pgvector.sql:/docker-entrypoint-initdb.d/01-init-pgvector.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-devflow} -d ${POSTGRES_DB:-devflow}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-reviewflow} -d ${POSTGRES_DB:-reviewflow}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   redis:
     image: redis:7-alpine
-    container_name: devflow-ai-redis
+    container_name: reviewflow-redis
     restart: unless-stopped
     ports:
       - "6379:6379"
@@ -29,7 +29,7 @@ services:
 
   etcd:
     image: quay.io/coreos/etcd:v3.5.18
-    container_name: devflow-ai-etcd
+    container_name: reviewflow-etcd
     restart: unless-stopped
     environment:
       ETCD_AUTO_COMPACTION_MODE: revision
@@ -38,11 +38,11 @@ services:
       ETCD_SNAPSHOT_COUNT: "50000"
     command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls=http://0.0.0.0:2379 --data-dir=/etcd
     volumes:
-      - devflow_etcd_data:/etcd
+      - reviewflow_etcd_data:/etcd
 
   minio:
     image: minio/minio:latest
-    container_name: devflow-ai-minio
+    container_name: reviewflow-minio
     restart: unless-stopped
     environment:
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
@@ -52,11 +52,11 @@ services:
       - "9000:9000"
       - "9001:9001"
     volumes:
-      - devflow_minio_data:/minio_data
+      - reviewflow_minio_data:/minio_data
 
   milvus:
     image: milvusdb/milvus:v2.5.4
-    container_name: devflow-ai-milvus
+    container_name: reviewflow-milvus
     restart: unless-stopped
     command: ["milvus", "run", "standalone"]
     environment:
@@ -71,14 +71,14 @@ services:
 
   backend:
     build: ./backend
-    container_name: devflow-ai-backend
+    container_name: reviewflow-backend
     restart: unless-stopped
     ports:
       - "8000:8000"
     env_file: .env
     environment:
       # 容器内通过服务名访问，不能用 .env 里的 localhost
-      DATABASE_URL: postgresql+psycopg://devflow:devflow@postgres:5432/devflow
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-reviewflow}:${POSTGRES_PASSWORD:-reviewflow}@postgres:5432/${POSTGRES_DB:-reviewflow}
       MILVUS_URI: http://milvus:19530
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
     depends_on:
@@ -88,9 +88,9 @@ services:
         condition: service_started
     volumes:
       # 仓库 checkout 与上传文件持久化
-      - devflow_data:/app/.data
+      - reviewflow_data:/app/.data
       # 缓存本地 Embedding 模型，避免每次重启重新下载（约 1.2GB）
-      - devflow_hf_cache:/root/.cache/huggingface
+      - reviewflow_hf_cache:/root/.cache/huggingface
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health',timeout=3).status==200 else 1)"]
       interval: 10s
@@ -104,7 +104,7 @@ services:
       args:
         # 浏览器访问后端的地址；本地默认 localhost:8000，部署到服务器时改成对应域名
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
-    container_name: devflow-ai-frontend
+    container_name: reviewflow-frontend
     restart: unless-stopped
     ports:
       - "3000:3000"
@@ -113,8 +113,8 @@ services:
         condition: service_healthy
 
 volumes:
-  devflow_postgres_data:
-  devflow_etcd_data:
-  devflow_minio_data:
-  devflow_data:
-  devflow_hf_cache:
+  reviewflow_postgres_data:
+  reviewflow_etcd_data:
+  reviewflow_minio_data:
+  reviewflow_data:
+  reviewflow_hf_cache:

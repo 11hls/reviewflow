@@ -1,22 +1,23 @@
 @echo off
 REM ==========================================================
-REM  DevFlow AI - Launcher
+REM  ReviewFlow - Launcher
 REM  [1] Start all  [2] Stop all  [3] Restart  [4] Status  [Q] Quit
 REM ==========================================================
 setlocal enabledelayedexpansion
 
-set ROOT=D:\DevFlow-AI
+set ROOT=%~dp0
+if "%ROOT:~-1%"=="\" set ROOT=%ROOT:~0,-1%
 set FE_URL=http://127.0.0.1:3000
 set BE_URL=http://127.0.0.1:8000
 set DOCS_URL=http://127.0.0.1:8000/docs
-set DD_EXE=D:\AI-Tools\Docker\Docker Desktop.exe
-set NODE_PATH_ADD=C:\Program Files\nodejs
+if not defined DOCKER_DESKTOP_EXE set DOCKER_DESKTOP_EXE=%ProgramFiles%\Docker\Docker\Docker Desktop.exe
+set DD_EXE=%DOCKER_DESKTOP_EXE%
 
 :MENU
 cls
 echo.
 echo   ======================================================
-echo    DevFlow AI
+echo    ReviewFlow
 echo   ======================================================
 echo.
 echo    [1] Start all
@@ -42,7 +43,7 @@ REM  START
 REM ==========================================================
 :START
 echo.
-echo  Starting DevFlow AI...
+echo  Starting ReviewFlow...
 echo.
 
 where docker >nul 2>nul
@@ -108,7 +109,7 @@ echo  Containers up: postgres / etcd / minio / milvus.
 echo.
 
 REM --- seed only if repositories table is empty ---
-docker exec devflow-ai-postgres psql -U devflow -d devflow -t -c "select count(*) from repositories;" 2>nul | findstr /c:"0" >nul
+docker exec reviewflow-postgres psql -U reviewflow -d reviewflow -t -c "select count(*) from repositories;" 2>nul | findstr /c:"0" >nul
 if errorlevel 1 goto SEED_SKIP
 echo  Seeding demo data, this takes a moment...
 cd /d "%ROOT%\backend"
@@ -126,7 +127,7 @@ echo.
 
 REM --- backend ---
 echo  Starting backend on port 8000...
-start "DevFlow Backend" "%ROOT%\run_backend.bat"
+start "ReviewFlow Backend" "%ROOT%\run_backend.bat"
 
 set /a T=0
 :WAIT_BE
@@ -154,7 +155,7 @@ echo  Backend is healthy.
 REM --- frontend ---
 :START_FE
 echo  Starting frontend on port 3000...
-start "DevFlow Frontend" "%ROOT%\run_frontend.bat"
+start "ReviewFlow Frontend" "%ROOT%\run_frontend.bat"
 
 set /a T=0
 :WAIT_FE
@@ -175,7 +176,7 @@ echo  Frontend is up.
 :DONE
 echo.
 echo   ======================================================
-echo    DevFlow AI is running.
+echo    ReviewFlow is running.
 echo.
 echo    Frontend : %FE_URL%
 echo    API docs : %DOCS_URL%
@@ -200,7 +201,7 @@ REM  STOP
 REM ==========================================================
 :STOP
 echo.
-echo  Stopping DevFlow AI...
+echo  Stopping ReviewFlow...
 call :KILL_ALL
 echo  All stopped. Database data is preserved.
 echo.
@@ -212,8 +213,8 @@ call :KILL_ALL
 goto START
 
 :KILL_ALL
-taskkill /f /fi "WINDOWTITLE eq DevFlow Backend*" >nul 2>nul
-taskkill /f /fi "WINDOWTITLE eq DevFlow Frontend*" >nul 2>nul
+taskkill /f /fi "WINDOWTITLE eq ReviewFlow Backend*" >nul 2>nul
+taskkill /f /fi "WINDOWTITLE eq ReviewFlow Frontend*" >nul 2>nul
 for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":8000" ^| findstr LISTENING') do taskkill /f /pid %%p >nul 2>nul
 for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":3000" ^| findstr LISTENING') do taskkill /f /pid %%p >nul 2>nul
 cd /d "%ROOT%"

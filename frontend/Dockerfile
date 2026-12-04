@@ -1,4 +1,4 @@
-# DevFlow AI 前端镜像（Next.js 多阶段构建）
+# ReviewFlow 前端镜像（Next.js 多阶段构建）
 # 用法：docker compose up -d --build  （项目根目录）
 
 # ---- 构建阶段 ----
